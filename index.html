@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>마법사 - 마법봉 시전 애니메이션</title>
+<style>
+  body {
+    margin: 0;
+    background: linear-gradient(180deg, #0a0518 0%, #1a0a35 50%, #0a0518 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: -apple-system, sans-serif;
+    color: #d8c2ec;
+    overflow: hidden;
+  }
+  h2 { font-size: 14px; letter-spacing: 2px; opacity: 0.7; margin: 8px 0; }
+  .stage {
+    position: relative;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    max-width: 96vw;
+    max-height: 88vh;
+    height: auto;
+  }
+  .caption { font-size: 11px; opacity: 0.5; letter-spacing: 1px; margin-top: 8px; }
+
+  /* 회중시계 HTML 버튼 */
+  .clock-btn {
+    position: absolute;
+    width: 80px;
+    height: 80px;
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transform: translate(-50%, -50%);
+    display: none;
+    z-index: 10;
+  }
+  .clock-btn.visible {
+    display: block;
+  }
+  .clock-btn:hover:not(:disabled) {
+    transform: translate(-50%, -50%) scale(1.08);
+    filter: drop-shadow(0 0 8px rgba(255, 230, 160, 0.6));
+  }
+  .clock-btn:active:not(:disabled) {
+    transform: translate(-50%, -50%) scale(0.96);
+  }
+  .clock-btn:disabled {
+    cursor: default;
+  }
+  .clock-svg { width: 100%; height: 100%; display: block; }
+  .clock-bow { fill: #B48232; }
+  .clock-bow-hl { fill: #E6C364; }
+  .clock-case-outer { fill: #281932; }
+  .clock-case { fill: #B48232; }
+  .clock-case-active { fill: #E6C364; }
+  .clock-case-hl { fill: #E6C364; opacity: 0.7; }
+  .clock-bezel { fill: #281932; }
+  .clock-face { fill: #D8D5E0; }
+  .clock-face-active { fill: #3A2A55; }
+  .clock-screen-frame { fill: #281932; }
+  .clock-screen { fill: #0F1928; }
+  .clock-text {
+    fill: #82FAB4;
+    font-family: 'Courier New', monospace;
+    font-weight: bold;
+    font-size: 11px;
+    text-anchor: middle;
+    dominant-baseline: central;
+    letter-spacing: 0.5px;
+  }
+  .clock-text.active {
+    animation: lcd-blink 1s infinite;
+  }
+  .clock-text.urgent {
+    animation: lcd-blink 0.25s infinite;
+  }
+  @keyframes lcd-blink {
+    0%, 100% { fill: #A0FFC8; }
+    50% { fill: #5AC890; }
+  }
+</style>
+</head>
+<body>
+
+<h2>3인 마법사 — 시전 (4초) → 비행 + 회중시계</h2>
+<div class="stage" id="stage-wrap">
+  <canvas id="stage"></canvas>
+
+  <button class="clock-btn" data-idx="0" id="clock-0">
+    <svg class="clock-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <rect x="36" y="2" width="8" height="3" class="clock-case-outer"/>
+      <rect x="37" y="3" width="6" height="1" class="clock-bow-hl"/>
+      <rect x="37" y="5" width="6" height="6" class="clock-case-outer"/>
+      <rect x="38" y="6" width="4" height="4" class="clock-bow"/>
+      <rect x="38" y="6" width="1" height="4" class="clock-bow-hl"/>
+      <rect x="34" y="11" width="12" height="4" class="clock-case-outer"/>
+      <rect x="35" y="12" width="10" height="2" class="clock-bow"/>
+      <rect x="36" y="12" width="8" height="1" class="clock-bow-hl"/>
+      <circle cx="40" cy="48" r="29" class="clock-case-outer"/>
+      <circle cx="40" cy="48" r="27" class="clock-case" id="case-0"/>
+      <circle cx="32" cy="40" r="10" class="clock-case-hl"/>
+      <circle cx="40" cy="48" r="23" class="clock-bezel"/>
+      <circle cx="40" cy="48" r="22" class="clock-face" id="face-0"/>
+      <rect x="20" y="42" width="40" height="14" class="clock-screen-frame"/>
+      <rect x="22" y="44" width="36" height="10" class="clock-screen"/>
+      <text x="40" y="49" class="clock-text" id="text-0">1m</text>
+    </svg>
+  </button>
+
+  <button class="clock-btn" data-idx="1" id="clock-1">
+    <svg class="clock-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <rect x="36" y="2" width="8" height="3" class="clock-case-outer"/>
+      <rect x="37" y="3" width="6" height="1" class="clock-bow-hl"/>
+      <rect x="37" y="5" width="6" height="6" class="clock-case-outer"/>
+      <rect x="38" y="6" width="4" height="4" class="clock-bow"/>
+      <rect x="38" y="6" width="1" height="4" class="clock-bow-hl"/>
+      <rect x="34" y="11" width="12" height="4" class="clock-case-outer"/>
+      <rect x="35" y="12" width="10" height="2" class="clock-bow"/>
+      <rect x="36" y="12" width="8" height="1" class="clock-bow-hl"/>
+      <circle cx="40" cy="48" r="29" class="clock-case-outer"/>
+      <circle cx="40" cy="48" r="27" class="clock-case" id="case-1"/>
+      <circle cx="32" cy="40" r="10" class="clock-case-hl"/>
+      <circle cx="40" cy="48" r="23" class="clock-bezel"/>
+      <circle cx="40" cy="48" r="22" class="clock-face" id="face-1"/>
+      <rect x="20" y="42" width="40" height="14" class="clock-screen-frame"/>
+      <rect x="22" y="44" width="36" height="10" class="clock-screen"/>
+      <text x="40" y="49" class="clock-text" id="text-1">10m</text>
+    </svg>
+  </button>
+
+  <button class="clock-btn" data-idx="2" id="clock-2">
+    <svg class="clock-svg" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+      <rect x="36" y="2" width="8" height="3" class="clock-case-outer"/>
+      <rect x="37" y="3" width="6" height="1" class="clock-bow-hl"/>
+      <rect x="37" y="5" width="6" height="6" class="clock-case-outer"/>
+      <rect x="38" y="6" width="4" height="4" class="clock-bow"/>
+      <rect x="38" y="6" width="1" height="4" class="clock-bow-hl"/>
+      <rect x="34" y="11" width="12" height="4" class="clock-case-outer"/>
+      <rect x="35" y="12" width="10" height="2" class="clock-bow"/>
+      <rect x="36" y="12" width="8" height="1" class="clock-bow-hl"/>
+      <circle cx="40" cy="48" r="29" class="clock-case-outer"/>
+      <circle cx="40" cy="48" r="27" class="clock-case" id="case-2"/>
+      <circle cx="32" cy="40" r="10" class="clock-case-hl"/>
+      <circle cx="40" cy="48" r="23" class="clock-bezel"/>
+      <circle cx="40" cy="48" r="22" class="clock-face" id="face-2"/>
+      <rect x="20" y="42" width="40" height="14" class="clock-screen-frame"/>
+      <rect x="22" y="44" width="36" height="10" class="clock-screen"/>
+      <text x="40" y="49" class="clock-text" id="text-2">15m</text>
+    </svg>
+  </button>
+</div>
+<p class="caption">PIXEL · CASTING → FLYING ON BROOMS · 클릭 가능한 회중시계</p>
+
+<script>
+// =================================================================
+// 캐릭터 데이터 (32x48, RLE 압축)
+// =================================================================
+const CHAR = {"w":32,"h":48,"palette":["#281932","#3c286e","#231646","#fff096","#d2af41","#734b2d","#f5cdaa","#4a2d1c","#9b6941","#faf5eb","#5f3719","#dcaf8c","#2d1e55","#4b3782","#6955a5","#823c28","#552819","#f0e1b4"],"rle":[[[-1,18],[0,1],[-1,13]],[[-1,17],[0,1],[1,1],[0,1],[-1,12]],[[-1,16],[0,1],[1,2],[2,1],[0,1],[-1,11]],[[-1,15],[0,1],[1,3],[2,2],[0,1],[-1,10]],[[-1,14],[0,1],[1,4],[2,3],[0,1],[-1,9]],[[-1,13],[0,1],[1,5],[2,4],[0,1],[-1,8]],[[-1,12],[0,1],[1,5],[3,1],[2,5],[0,1],[-1,7]],[[-1,11],[0,1],[4,1],[1,6],[2,5],[4,1],[0,1],[-1,6]],[[-1,10],[0,16],[-1,6]],[[-1,10],[0,2],[4,13],[0,1],[-1,6]],[[-1,10],[0,16],[-1,6]],[[-1,9],[0,2],[5,3],[6,8],[7,3],[0,2],[-1,5]],[[-1,8],[0,1],[5,1],[8,1],[5,1],[7,1],[6,2],[5,3],[7,1],[6,2],[7,3],[5,1],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[5,2],[7,1],[6,1],[0,2],[6,3],[0,2],[6,1],[7,2],[5,2],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[5,1],[8,1],[5,1],[6,1],[9,1],[10,1],[6,3],[9,1],[10,1],[6,1],[7,1],[5,1],[8,1],[5,1],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[7,1],[5,2],[6,9],[7,1],[5,2],[7,1],[0,2],[-1,5]],[[-1,8],[0,1],[7,1],[5,1],[6,5],[11,2],[6,4],[5,1],[7,2],[0,1],[-1,6]],[[-1,8],[0,1],[7,2],[6,5],[0,2],[6,4],[7,2],[0,2],[-1,6]],[[-1,9],[0,1],[7,2],[6,10],[7,2],[0,1],[-1,7]],[[-1,10],[0,1],[7,1],[11,10],[7,1],[0,1],[-1,8]],[[-1,11],[0,2],[11,8],[0,2],[-1,9]],[[-1,10],[0,1],[12,1],[13,2],[4,1],[6,4],[4,1],[13,2],[12,1],[0,1],[-1,8]],[[-1,9],[0,1],[12,1],[13,3],[4,1],[14,1],[13,2],[14,1],[4,1],[13,3],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[14,1],[13,1],[3,1],[13,1],[14,1],[13,4],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,3],[14,1],[13,5],[14,1],[13,3],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,1],[14,1],[13,2],[12,1],[13,4],[12,1],[13,2],[14,1],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,1],[12,2],[4,1],[6,1],[11,1],[13,2],[11,1],[6,1],[4,1],[12,3],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,2],[12,2],[0,1],[6,1],[15,2],[6,1],[0,1],[12,2],[13,2],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[0,1],[16,1],[17,2],[16,1],[0,1],[13,4],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[0,2],[15,2],[0,2],[13,4],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[4,6],[13,4],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[12,6],[13,4],[0,1],[-1,7]],[[-1,7],[0,2],[12,2],[13,11],[12,2],[0,1],[-1,7]],[[-1,7],[0,2],[12,2],[13,11],[12,2],[0,1],[-1,7]],[[-1,6],[0,2],[12,2],[13,2],[3,1],[13,7],[3,1],[13,2],[12,2],[0,1],[-1,6]],[[-1,6],[0,2],[12,2],[13,13],[12,2],[0,1],[-1,6]],[[-1,5],[0,2],[12,2],[13,15],[12,2],[0,1],[-1,5]],[[-1,6],[0,1],[12,1],[13,17],[12,1],[0,1],[-1,5]],[[-1,6],[0,21],[-1,5]],[[-1,6],[4,21],[-1,5]],[[-1,6],[0,21],[-1,5]],[[-1,11],[0,3],[-1,4],[0,3],[-1,11]],[[-1,11],[0,1],[12,1],[0,1],[-1,4],[0,1],[12,1],[0,1],[-1,11]],[[-1,10],[0,5],[-1,2],[0,5],[-1,10]],[[-1,32]],[[-1,32]],[[-1,32]],[[-1,32]]]};
+
+// 머리카락 인덱스 (원본: 갈색 4톤)
+// 5: #734b2d (기본)  7: #4a2d1c (진한)  8: #9b6941 (밝은)  10: #5f3719 (그림자)
+const HAIR_INDICES = [5, 7, 8, 10];
+
+// 머리색 변형 팔레트
+const HAIR_VARIANTS = {
+  brown:  ['#734b2d', '#4a2d1c', '#9b6941', '#5f3719'],     // 원본 갈색
+  yellow: ['#e8b53a', '#a8761a', '#fde084', '#7d4d10'],     // 노란색 (밝은 금발)
+  orange: ['#e8741a', '#a84808', '#fa9c3c', '#7d3508'],     // 주황색 (붉은 오렌지)
+};
+
+// =================================================================
+// 빗자루 라이더 데이터 (56x40, RLE 압축)
+// 머리카락 색상은 CHAR와 동일한 인덱스 [5, 7, 8, 10] 사용
+// 빗자루 색상도 같은 인덱스를 공유 (메인=5, 진=7, 밝=8, 그림자=10)
+// =================================================================
+const BROOM = {"w":56,"h":40,"palette":["#281932","#3c286e","#231646","#fff096","#d2af41","#734b2d","#f5cdaa","#4a2d1c","#9b6941","#faf5eb","#5f3719","#dcaf8c","#2d1e55","#6955a5","#4b3782"],"rle":[[[-1,33],[0,1],[-1,22]],[[-1,32],[0,1],[1,1],[0,1],[-1,21]],[[-1,31],[0,1],[1,2],[2,1],[0,1],[-1,20]],[[-1,30],[0,1],[1,3],[2,2],[0,1],[-1,19]],[[-1,29],[0,1],[1,3],[3,1],[2,3],[0,1],[-1,18]],[[-1,28],[0,1],[1,4],[2,5],[0,1],[-1,17]],[[-1,27],[0,1],[1,5],[2,6],[0,1],[-1,16]],[[-1,26],[0,14],[-1,16]],[[-1,26],[0,1],[4,12],[0,1],[-1,16]],[[-1,26],[0,14],[-1,16]],[[-1,26],[0,1],[5,3],[6,5],[7,2],[0,1],[-1,18]],[[-1,25],[0,1],[5,1],[8,2],[5,1],[7,1],[6,5],[7,1],[0,1],[-1,18]],[[-1,25],[0,1],[5,2],[7,2],[6,1],[0,2],[6,3],[7,1],[0,1],[-1,18]],[[-1,25],[0,1],[5,2],[7,1],[5,1],[6,1],[9,1],[10,1],[6,3],[7,1],[0,1],[-1,18]],[[-1,25],[0,1],[5,2],[7,1],[6,7],[0,2],[-1,18]],[[-1,25],[0,1],[7,2],[6,6],[11,2],[0,1],[-1,19]],[[-1,25],[0,1],[7,1],[6,6],[0,1],[6,2],[0,1],[-1,19]],[[-1,26],[0,1],[6,8],[11,1],[0,1],[-1,19]],[[-1,27],[0,1],[11,7],[0,1],[-1,20]],[[-1,8],[0,4],[-1,5],[0,3],[12,2],[0,5],[12,4],[13,4],[0,1],[-1,20]],[[-1,7],[0,1],[8,4],[0,1],[-1,2],[0,2],[12,3],[0,3],[12,3],[14,5],[13,3],[4,1],[0,1],[-1,20]],[[-1,6],[0,1],[8,3],[5,3],[0,1],[-1,1],[0,2],[12,2],[0,3],[12,3],[14,6],[3,1],[14,4],[13,3],[0,1],[-1,16]],[[-1,5],[0,1],[8,4],[5,3],[10,1],[0,1],[-1,5],[0,2],[12,3],[14,11],[13,4],[0,2],[-1,14]],[[-1,4],[0,1],[8,4],[5,4],[10,1],[0,9],[12,3],[14,13],[0,1],[6,2],[0,1],[6,2],[0,8],[-1,3]],[[-1,3],[0,1],[8,4],[5,4],[10,2],[8,8],[0,2],[12,3],[14,10],[12,3],[11,5],[8,7],[5,1],[0,1],[-1,2]],[[-1,2],[0,1],[8,4],[5,5],[7,2],[4,2],[5,7],[0,2],[12,3],[14,9],[12,3],[5,13],[0,1],[-1,2]],[[-1,2],[0,1],[5,9],[7,2],[4,2],[7,8],[0,2],[12,3],[14,7],[0,1],[7,15],[10,1],[0,1],[-1,2]],[[-1,3],[0,1],[5,4],[7,6],[0,39],[-1,3]],[[-1,4],[0,1],[5,4],[7,4],[0,1],[-1,13],[0,2],[12,4],[14,2],[0,1],[-1,20]],[[-1,5],[0,1],[5,4],[7,3],[0,1],[-1,14],[0,2],[12,3],[14,1],[0,1],[-1,21]],[[-1,6],[0,1],[7,4],[0,2],[-1,16],[0,2],[12,3],[0,1],[-1,21]],[[-1,7],[0,1],[7,3],[0,1],[-1,18],[0,2],[12,2],[0,1],[-1,21]],[[-1,8],[0,3],[-1,19],[0,2],[12,2],[0,1],[-1,21]],[[-1,30],[0,5],[-1,21]],[[-1,56]],[[-1,56]],[[-1,56]],[[-1,56]],[[-1,56]],[[-1,56]]]};
+
+// 빗자루 라이더의 머리색 + 빗자루색 인덱스 (둘 다 [5, 7, 8, 10] 공유)
+// 머리카락에 사용되는 톤과 빗자루에 사용되는 톤이 같은 갈색 4톤이라 둘 다 한꺼번에 변경됨
+const BROOM_HAIR_INDICES = [5, 7, 8, 10];
+
+// =================================================================
+// 인간 모드 캐릭터 데이터 (32x48, 3명 각자 다른 디자인)
+// 인간 1: 양갈래+갈색머리+분홍드레스
+// 인간 2: 단발+핀+노란머리+파란드레스
+// 인간 3: 위묶음+주황머리+주황드레스
+// =================================================================
+const HUMANS = [{"w":32,"h":48,"palette":["#281932","#87c8eb","#5aa5d2","#fafafa","#fafafa","#734b2d","#f5cdaa","#4a2d1c","#9b6941","#faf5eb","#5f3719","#dcaf8c","#5aa5d2","#87c8eb","#afdcf5","#823c28","#552819","#f0e1b4","#fafafa"],"rle":[[[-1,32]],[[-1,20],[0,1],[18,2],[0,1],[-1,8]],[[-1,19],[0,1],[18,3],[0,1],[-1,8]],[[-1,18],[0,1],[1,2],[2,1],[0,1],[-1,9]],[[-1,17],[0,1],[1,3],[0,1],[-1,10]],[[-1,15],[0,1],[1,3],[2,1],[0,1],[-1,11]],[[-1,13],[0,1],[1,5],[2,1],[0,1],[-1,11]],[[-1,12],[0,1],[1,7],[2,1],[0,1],[-1,10]],[[-1,11],[0,1],[1,9],[2,1],[0,1],[-1,9]],[[-1,11],[0,1],[18,10],[0,1],[-1,9]],[[-1,11],[0,12],[-1,9]],[[-1,9],[0,2],[5,3],[6,8],[7,3],[0,2],[-1,5]],[[-1,8],[0,1],[5,1],[8,1],[5,1],[7,1],[6,2],[5,3],[7,1],[6,2],[7,3],[5,1],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[5,2],[7,1],[6,1],[0,2],[6,3],[0,2],[6,1],[7,2],[5,2],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[5,1],[8,1],[5,1],[6,1],[9,1],[10,1],[6,3],[9,1],[10,1],[6,1],[7,1],[5,1],[8,1],[5,1],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[7,1],[5,2],[6,9],[7,1],[5,2],[7,1],[0,2],[-1,5]],[[-1,8],[0,1],[7,1],[5,1],[6,5],[11,2],[6,4],[5,1],[7,2],[0,1],[-1,6]],[[-1,8],[0,1],[7,2],[6,5],[0,2],[6,4],[7,2],[0,2],[-1,6]],[[-1,9],[0,1],[7,2],[6,10],[7,2],[0,1],[-1,7]],[[-1,10],[0,1],[7,1],[11,10],[7,1],[0,1],[-1,8]],[[-1,11],[0,2],[11,8],[0,2],[-1,9]],[[-1,10],[0,1],[12,1],[13,2],[4,1],[6,4],[4,1],[13,2],[12,1],[0,1],[-1,8]],[[-1,9],[0,1],[12,1],[13,3],[4,1],[14,1],[13,2],[14,1],[4,1],[13,3],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[14,1],[13,1],[3,1],[13,1],[14,1],[13,4],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,3],[14,1],[13,5],[14,1],[13,3],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,1],[14,1],[13,2],[12,1],[13,4],[12,1],[13,2],[14,1],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,1],[12,2],[13,8],[12,3],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,2],[12,2],[13,6],[12,2],[13,2],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,6],[3,1],[13,7],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,14],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[4,6],[13,4],[0,1],[-1,7]],[[-1,8],[0,1],[11,1],[13,4],[12,6],[13,3],[11,1],[0,1],[-1,7]],[[-1,7],[0,2],[6,1],[12,1],[13,11],[12,1],[6,1],[0,1],[-1,7]],[[-1,7],[0,3],[12,1],[13,11],[12,1],[0,2],[-1,7]],[[-1,8],[0,1],[12,1],[13,2],[3,1],[13,7],[3,1],[13,2],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,17],[-1,7]],[[-1,8],[4,17],[-1,7]],[[-1,8],[0,17],[-1,7]],[[-1,11],[0,1],[6,2],[0,1],[-1,2],[0,1],[6,2],[0,1],[-1,11]],[[-1,11],[0,1],[11,2],[0,1],[-1,2],[0,1],[11,2],[0,1],[-1,11]],[[-1,11],[0,4],[-1,2],[0,4],[-1,11]],[[-1,32]],[[-1,32]],[[-1,32]],[[-1,32]]]},{"w":32,"h":48,"palette":["#281932","#87c8eb","#5aa5d2","#fafafa","#fafafa","#e8b53a","#f5cdaa","#a8761a","#fde084","#faf5eb","#7d4d10","#dcaf8c","#5aa5d2","#87c8eb","#afdcf5","#823c28","#552819","#f0e1b4","#fafafa"],"rle":[[[-1,32]],[[-1,20],[0,1],[18,2],[0,1],[-1,8]],[[-1,19],[0,1],[18,3],[0,1],[-1,8]],[[-1,18],[0,1],[1,2],[2,1],[0,1],[-1,9]],[[-1,17],[0,1],[1,3],[0,1],[-1,10]],[[-1,15],[0,1],[1,3],[2,1],[0,1],[-1,11]],[[-1,13],[0,1],[1,5],[2,1],[0,1],[-1,11]],[[-1,12],[0,1],[1,7],[2,1],[0,1],[-1,10]],[[-1,11],[0,1],[1,9],[2,1],[0,1],[-1,9]],[[-1,11],[0,1],[18,10],[0,1],[-1,9]],[[-1,11],[0,12],[-1,9]],[[-1,9],[0,2],[5,3],[6,8],[7,3],[0,2],[-1,5]],[[-1,8],[0,1],[5,1],[8,1],[5,1],[7,1],[6,2],[5,3],[7,1],[6,2],[7,3],[5,1],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[5,2],[7,1],[6,1],[0,2],[6,3],[0,2],[6,1],[7,2],[5,2],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[5,1],[8,1],[5,1],[6,1],[9,1],[10,1],[6,3],[9,1],[10,1],[6,1],[7,1],[5,1],[8,1],[5,1],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[7,1],[5,2],[6,9],[7,1],[5,2],[7,1],[0,2],[-1,5]],[[-1,8],[0,1],[7,1],[5,1],[6,5],[11,2],[6,4],[5,1],[7,2],[0,1],[-1,6]],[[-1,8],[0,1],[7,2],[6,5],[0,2],[6,4],[7,2],[0,2],[-1,6]],[[-1,9],[0,1],[7,2],[6,10],[7,2],[0,1],[-1,7]],[[-1,10],[0,1],[7,1],[11,10],[7,1],[0,1],[-1,8]],[[-1,11],[0,2],[11,8],[0,2],[-1,9]],[[-1,10],[0,1],[12,1],[13,2],[4,1],[6,4],[4,1],[13,2],[12,1],[0,1],[-1,8]],[[-1,9],[0,1],[12,1],[13,3],[4,1],[14,1],[13,2],[14,1],[4,1],[13,3],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[14,1],[13,1],[3,1],[13,1],[14,1],[13,4],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,3],[14,1],[13,5],[14,1],[13,3],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,1],[14,1],[13,2],[12,1],[13,4],[12,1],[13,2],[14,1],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,1],[12,2],[13,8],[12,3],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,2],[12,2],[13,6],[12,2],[13,2],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,6],[3,1],[13,7],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,14],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[4,6],[13,4],[0,1],[-1,7]],[[-1,8],[0,1],[11,1],[13,4],[12,6],[13,3],[11,1],[0,1],[-1,7]],[[-1,7],[0,2],[6,1],[12,1],[13,11],[12,1],[6,1],[0,1],[-1,7]],[[-1,7],[0,3],[12,1],[13,11],[12,1],[0,2],[-1,7]],[[-1,8],[0,1],[12,1],[13,2],[3,1],[13,7],[3,1],[13,2],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,17],[-1,7]],[[-1,8],[4,17],[-1,7]],[[-1,8],[0,17],[-1,7]],[[-1,11],[0,1],[6,2],[0,1],[-1,2],[0,1],[6,2],[0,1],[-1,11]],[[-1,11],[0,1],[11,2],[0,1],[-1,2],[0,1],[11,2],[0,1],[-1,11]],[[-1,11],[0,4],[-1,2],[0,4],[-1,11]],[[-1,32]],[[-1,32]],[[-1,32]],[[-1,32]]]},{"w":32,"h":48,"palette":["#281932","#87c8eb","#5aa5d2","#fafafa","#fafafa","#e8741a","#f5cdaa","#a84808","#fa9c3c","#faf5eb","#7d3508","#dcaf8c","#5aa5d2","#87c8eb","#afdcf5","#823c28","#552819","#f0e1b4","#fafafa"],"rle":[[[-1,32]],[[-1,20],[0,1],[18,2],[0,1],[-1,8]],[[-1,19],[0,1],[18,3],[0,1],[-1,8]],[[-1,18],[0,1],[1,2],[2,1],[0,1],[-1,9]],[[-1,17],[0,1],[1,3],[0,1],[-1,10]],[[-1,15],[0,1],[1,3],[2,1],[0,1],[-1,11]],[[-1,13],[0,1],[1,5],[2,1],[0,1],[-1,11]],[[-1,12],[0,1],[1,7],[2,1],[0,1],[-1,10]],[[-1,11],[0,1],[1,9],[2,1],[0,1],[-1,9]],[[-1,11],[0,1],[18,10],[0,1],[-1,9]],[[-1,11],[0,12],[-1,9]],[[-1,9],[0,2],[5,3],[6,8],[7,3],[0,2],[-1,5]],[[-1,8],[0,1],[5,1],[8,1],[5,1],[7,1],[6,2],[5,3],[7,1],[6,2],[7,3],[5,1],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[5,2],[7,1],[6,1],[0,2],[6,3],[0,2],[6,1],[7,2],[5,2],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[5,1],[8,1],[5,1],[6,1],[9,1],[10,1],[6,3],[9,1],[10,1],[6,1],[7,1],[5,1],[8,1],[5,1],[7,1],[0,1],[-1,5]],[[-1,8],[0,1],[7,1],[5,2],[6,9],[7,1],[5,2],[7,1],[0,2],[-1,5]],[[-1,8],[0,1],[7,1],[5,1],[6,5],[11,2],[6,4],[5,1],[7,2],[0,1],[-1,6]],[[-1,8],[0,1],[7,2],[6,5],[0,2],[6,4],[7,2],[0,2],[-1,6]],[[-1,9],[0,1],[7,2],[6,10],[7,2],[0,1],[-1,7]],[[-1,10],[0,1],[7,1],[11,10],[7,1],[0,1],[-1,8]],[[-1,11],[0,2],[11,8],[0,2],[-1,9]],[[-1,10],[0,1],[12,1],[13,2],[4,1],[6,4],[4,1],[13,2],[12,1],[0,1],[-1,8]],[[-1,9],[0,1],[12,1],[13,3],[4,1],[14,1],[13,2],[14,1],[4,1],[13,3],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[14,1],[13,1],[3,1],[13,1],[14,1],[13,4],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,3],[14,1],[13,5],[14,1],[13,3],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,1],[14,1],[13,2],[12,1],[13,4],[12,1],[13,2],[14,1],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,1],[12,2],[13,8],[12,3],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,2],[12,2],[13,6],[12,2],[13,2],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,6],[3,1],[13,7],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,14],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,4],[4,6],[13,4],[0,1],[-1,7]],[[-1,8],[0,1],[11,1],[13,4],[12,6],[13,3],[11,1],[0,1],[-1,7]],[[-1,7],[0,2],[6,1],[12,1],[13,11],[12,1],[6,1],[0,1],[-1,7]],[[-1,7],[0,3],[12,1],[13,11],[12,1],[0,2],[-1,7]],[[-1,8],[0,1],[12,1],[13,2],[3,1],[13,7],[3,1],[13,2],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,1],[12,1],[13,13],[12,1],[0,1],[-1,7]],[[-1,8],[0,17],[-1,7]],[[-1,8],[4,17],[-1,7]],[[-1,8],[0,17],[-1,7]],[[-1,11],[0,1],[6,2],[0,1],[-1,2],[0,1],[6,2],[0,1],[-1,11]],[[-1,11],[0,1],[11,2],[0,1],[-1,2],[0,1],[11,2],[0,1],[-1,11]],[[-1,11],[0,4],[-1,2],[0,4],[-1,11]],[[-1,32]],[[-1,32]],[[-1,32]],[[-1,32]]]}];
+
+// 인간 캐릭터 캔버스 빌더 (idx: 0/1/2)
+function buildHumanCanvas(scale, idx = 0) {
+  const HUMAN = HUMANS[idx];
+  const cv = document.createElement('canvas');
+  cv.width = HUMAN.w * scale;
+  cv.height = HUMAN.h * scale;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  for (let y = 0; y < HUMAN.h; y++) {
+    let x = 0;
+    for (const [v, cnt] of HUMAN.rle[y]) {
+      if (v >= 0) {
+        ctx.fillStyle = HUMAN.palette[v];
+        ctx.fillRect(x * scale, y * scale, cnt * scale, scale);
+      }
+      x += cnt;
+    }
+  }
+  return cv;
+}
+
+
+// 캐릭터를 오프스크린 캔버스로 렌더 (머리색 지정 가능)
+function buildCharCanvas(scale, hairVariant = 'brown') {
+  const cv = document.createElement('canvas');
+  cv.width = CHAR.w * scale;
+  cv.height = CHAR.h * scale;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  // 팔레트 복사 후 머리색 교체
+  const palette = CHAR.palette.slice();
+  const hairColors = HAIR_VARIANTS[hairVariant];
+  HAIR_INDICES.forEach((idx, i) => {
+    palette[idx] = hairColors[i];
+  });
+
+  for (let y = 0; y < CHAR.h; y++) {
+    let x = 0;
+    for (const [v, cnt] of CHAR.rle[y]) {
+      if (v >= 0) {
+        ctx.fillStyle = palette[v];
+        ctx.fillRect(x * scale, y * scale, cnt * scale, scale);
+      }
+      x += cnt;
+    }
+  }
+  return cv;
+}
+
+// 빗자루 라이더 캔버스 빌더 (머리+빗자루 색상 동시 변경)
+function buildBroomRiderCanvas(scale, variant = 'brown') {
+  const cv = document.createElement('canvas');
+  cv.width = BROOM.w * scale;
+  cv.height = BROOM.h * scale;
+  const ctx = cv.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  const palette = BROOM.palette.slice();
+  const colors = HAIR_VARIANTS[variant];
+  BROOM_HAIR_INDICES.forEach((idx, i) => {
+    palette[idx] = colors[i];
+  });
+
+  for (let y = 0; y < BROOM.h; y++) {
+    let x = 0;
+    for (const [v, cnt] of BROOM.rle[y]) {
+      if (v >= 0) {
+        ctx.fillStyle = palette[v];
+        ctx.fillRect(x * scale, y * scale, cnt * scale, scale);
+      }
+      x += cnt;
+    }
+  }
+  return cv;
+}
+
+// =================================================================
+// 마법봉 (사용자 첨부 코드 기반, 단순화 + 통합)
+// =================================================================
+const WAND_GW = 22, WAND_GH = 48;  // 마법봉 그리드 크기
+const OCX = 10.5, OCY = 7, OR = 6.9;  // 오브 중심/반경
+
+// 마법봉 색상
+const K = '#1A1A1A';
+const OH = '#FDFAFF', OL = '#EDE0F8', OB = '#D8C2EC', OD = '#B090CC', OS = '#8A65B5';
+const GL = '#F8DA58', GM = '#D4A820', GD = '#8A5C08';
+const PK = '#FF6888', PL = '#FFB8CC', PD = '#CC3058';
+const RB = '#FFCEE2', RM = '#FFA8CC';
+const RR = '#CC2200', RL = '#FF6044';
+const HG = '#FFD700', WH2 = '#FFFFFF';
+
+// 마법봉 정적 부분 (오브 외곽선 + 윙/하트/샤프트/리본/끝)
+function buildWandStatic(g) {
+  const off = document.createElement('canvas');
+  off.width = WAND_GW * g;
+  off.height = WAND_GH * g;
+  const c = off.getContext('2d');
+  c.imageSmoothingEnabled = false;
+
+  function s(x, y, col) {
+    if (x < 0 || x >= WAND_GW || y < 0 || y >= WAND_GH || !col) return;
+    c.fillStyle = col;
+    c.fillRect(x * g, y * g, g, g);
+  }
+
+  // 오브 외곽선
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < WAND_GW; x++) {
+      const dx = x - OCX + 0.5, dy = y - OCY + 0.5;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= OR && d < OR + 0.8) s(x, y, K);
+    }
+  }
+  // 오브 ↔ 샤프트 연결부
+  for (let x = 8; x <= 13; x++) s(x, 14, GM);
+  s(8, 14, K); s(13, 14, K);
+  s(9, 14, GL); s(10, 14, GL); s(12, 14, GD);
+  s(8, 15, K); s(9, 15, PD); s(10, 15, PK); s(11, 15, PK); s(12, 15, PL); s(13, 15, K);
+
+  // 왼쪽 윙
+  const lw = [
+    [2,16],[3,16],[4,16],[5,16],[6,16],[7,16],[8,16],
+    [2,17],[3,17],[4,17],[5,17],[6,17],[7,17],[8,17],
+    [3,18],[4,18],[5,18],[6,18],[7,18],[8,18],
+    [4,19],[5,19],[6,19],[7,19],[8,19],
+    [5,20],[6,20],[7,20],[8,20],
+    [6,21],[7,21],[8,21],[7,22],[8,22],
+  ];
+  lw.forEach(([x,y]) => s(x, y, GM));
+  [[2,16,GL],[3,16,GL],[2,17,GL],[3,17,GL],[3,18,GL]].forEach(([x,y,c2]) => s(x,y,c2));
+  [[8,16,GD],[8,17,GD],[8,18,GD],[8,19,GD],[8,20,GD],[8,21,GD],[8,22,GD]].forEach(([x,y,c2]) => s(x,y,c2));
+  [2,3,4,5,6,7,8].forEach(x => s(x, 15, K));
+  s(1,16,K); s(1,17,K); s(2,18,K); s(3,19,K); s(4,20,K); s(5,21,K); s(6,22,K); s(7,23,K); s(8,23,K);
+  for (let y = 15; y <= 23; y++) s(9, y, K);
+  s(4, 17, WH2); s(5, 18, WH2);
+
+  // 오른쪽 윙 (대칭)
+  lw.forEach(([x,y]) => s(21 - x, y, GM));
+  [[19,16,GL],[18,16,GL],[19,17,GL],[18,17,GL],[18,18,GL]].forEach(([x,y,c2]) => s(x,y,c2));
+  [[13,16,GD],[13,17,GD],[13,18,GD],[13,19,GD],[13,20,GD],[13,21,GD],[13,22,GD]].forEach(([x,y,c2]) => s(x,y,c2));
+  [13,14,15,16,17,18,19].forEach(x => s(x, 15, K));
+  s(20,16,K); s(20,17,K); s(19,18,K); s(18,19,K); s(17,20,K); s(16,21,K); s(15,22,K); s(14,23,K); s(13,23,K);
+  for (let y = 15; y <= 23; y++) s(12, y, K);
+  s(17, 17, WH2); s(16, 18, WH2);
+
+  // 하트 (연결부)
+  const HX = 7, HY = 16;
+  [[1,0],[2,0],[4,0],[5,0],
+   [0,1],[1,1],[2,1],[3,1],[4,1],[5,1],[6,1],
+   [0,2],[1,2],[2,2],[3,2],[4,2],[5,2],[6,2],
+   [1,3],[2,3],[3,3],[4,3],[5,3],
+   [2,4],[3,4],[4,4],[3,5]
+  ].forEach(([dx,dy]) => s(HX+dx, HY+dy, RR));
+  s(HX+1, HY+1, RL); s(HX+2, HY+1, RL); s(HX+2, HY, RL);
+  for (let dy = 0; dy <= 4; dy++) { s(HX-1, HY+dy, GM); s(HX+7, HY+dy, GM); }
+  s(HX-1, HY, K); s(HX+7, HY, K); s(HX-1, HY+4, K); s(HX+7, HY+4, K);
+
+  // 샤프트
+  for (let row = 23; row <= 40; row++) {
+    s(8, row, K); s(9, row, PD); s(10, row, PK); s(11, row, PK); s(12, row, PL); s(13, row, K);
+  }
+  for (let x = 9; x <= 12; x++) { s(x, 23, K); s(x, 41, K); }
+  // 샤프트 별
+  [28, 33, 38].forEach(hy => {
+    s(9, hy, HG); s(11, hy, HG); s(9, hy+1, HG); s(10, hy+1, HG); s(11, hy+1, HG); s(10, hy+2, HG);
+  });
+
+  // 리본
+  [[4,23],[5,23],[6,23],[7,23],[3,24],[4,24],[5,24],[6,24],[7,24],
+   [2,25],[3,25],[4,25],[5,25],[2,26],[3,26],[4,26],
+   [3,27],[4,27],[5,27],[4,28],[5,28],[6,28],[5,29],[6,29],[7,29],[6,30],[7,30]
+  ].forEach(([x,y]) => { s(x,y,RB); s(21-x,y,RB); });
+  [[3,24,RM],[2,25,RM],[2,26,RM]].forEach(([x,y,c2]) => s(x,y,c2));
+  [[18,24,RM],[19,25,RM],[19,26,RM]].forEach(([x,y,c2]) => s(x,y,c2));
+
+  // 손잡이 끝
+  [9,10,11,12].forEach(x => { s(x, 41, GM); s(x, 42, GM); });
+  s(9, 41, GD); s(12, 41, GL); s(12, 42, GL);
+  [10, 11].forEach(x => { s(x, 43, GM); s(x, 44, GM); });
+  s(10, 43, GL);
+  s(8,41,K); s(13,41,K); s(8,42,K); s(13,42,K);
+  s(9,43,K); s(12,43,K); s(9,44,K); s(12,44,K);
+  s(10,45,K); s(11,45,K);
+
+  return off;
+}
+
+// 오브 동심원 회전 그리기
+function drawOrb(c, t, g) {
+  const angle = t * 0.85;
+  const RW = 1.22;
+  for (let y = 0; y < 16; y++) {
+    for (let x = 0; x < WAND_GW; x++) {
+      const dx = x - OCX + 0.5, dy = y - OCY + 0.5;
+      const d = Math.sqrt(dx * dx + dy * dy);
+      if (d >= OR) continue;
+      if (d > OR - 1.0) {
+        c.fillStyle = OS;
+        c.fillRect(x * g, y * g, g, g);
+        continue;
+      }
+      const theta = Math.atan2(dy, dx);
+      const rel = ((theta - angle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      const ri = Math.floor(d / RW);
+      const rp = (d % RW) / RW;
+      const onEdge = rp > 0.75 || rp < 0.07;
+      const eff = (rel + ri * 0.5) % (2 * Math.PI);
+      const bright = (Math.cos(eff) + 1) * 0.5;
+      let col;
+      if (onEdge) col = bright > 0.82 ? OH : bright > 0.58 ? OL : bright > 0.33 ? OB : bright > 0.12 ? OD : OS;
+      else col = bright > 0.67 ? OL : bright > 0.34 ? OB : OD;
+      c.fillStyle = col;
+      c.fillRect(x * g, y * g, g, g);
+    }
+  }
+}
+
+// =================================================================
+// 메인 스테이지 (3인 배치 + 시계 버튼 공간)
+// =================================================================
+const SCALE = 7;
+const STAGE_W = 1000;
+const STAGE_H = 720;     // 빗자루 아래 회중시계 공간 포함
+
+const stage = document.getElementById('stage');
+stage.width = STAGE_W;
+stage.height = STAGE_H;
+const ctx = stage.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// 3명의 캐릭터 (각각 다른 머리색) - 시전 모드용
+const CHAR_SCALE = SCALE;
+const charCvs = [
+  buildCharCanvas(CHAR_SCALE, 'brown'),
+  buildCharCanvas(CHAR_SCALE, 'yellow'),
+  buildCharCanvas(CHAR_SCALE, 'orange'),
+];
+
+// 빗자루 라이더 (각각 다른 머리+빗자루 색) - 비행 모드용
+// 빗자루가 가로로 길어서 캐릭터보다 살짝 작은 스케일 사용
+const BROOM_SCALE = 5;
+const broomCvs = [
+  buildBroomRiderCanvas(BROOM_SCALE, 'brown'),
+  buildBroomRiderCanvas(BROOM_SCALE, 'yellow'),
+  buildBroomRiderCanvas(BROOM_SCALE, 'orange'),
+];
+
+// 인간 캐릭터 (각각 다른 머리색) - 변신 후 모드용
+// 시전 캐릭터보다 작게 표시 (렌더링 스케일만 축소)
+const HUMAN_SCALE = 6;
+const humanCvs = [
+  buildHumanCanvas(HUMAN_SCALE, 0),
+  buildHumanCanvas(HUMAN_SCALE, 1),
+  buildHumanCanvas(HUMAN_SCALE, 2),
+];
+
+const WAND_G = 5;                // 마법봉 픽셀당 5px (캐릭터에 맞춰 축소)
+const wandStatic = buildWandStatic(WAND_G);
+const wandLive = document.createElement('canvas');
+wandLive.width = WAND_GW * WAND_G;
+wandLive.height = WAND_GH * WAND_G;
+const wctx = wandLive.getContext('2d');
+wctx.imageSmoothingEnabled = false;
+
+// 3명의 위치 계산
+const charDrawW = CHAR.w * CHAR_SCALE;
+const charDrawH = CHAR.h * CHAR_SCALE;
+const broomDrawW = BROOM.w * BROOM_SCALE;
+const broomDrawH = BROOM.h * BROOM_SCALE;
+const charCount = 3;
+const spacing = STAGE_W / charCount;  // 각 캐릭터 영역 폭
+
+// 시계 버튼 라벨/타이머 (왼쪽부터 1분, 10분, 15분)
+const CLOCK_LABELS = ['1m', '10m', '15m'];
+const CLOCK_DURATIONS_SEC = [60, 600, 900];  // 실제 분 단위
+
+const humanDrawW = HUMANS[0].w * HUMAN_SCALE;
+const humanDrawH = HUMANS[0].h * HUMAN_SCALE;
+
+// 각 캐릭터의 좌표 정보
+const wizards = [];
+for (let i = 0; i < charCount; i++) {
+  // 시전 모드 (서있는 캐릭터)
+  const charX = (spacing * i) + (spacing - charDrawW) / 2;
+  const charY = (STAGE_H - charDrawH) / 2 + 30;
+  const handGridX = 16;
+  const handGridY = 27.5;
+  const handStageX = charX + handGridX * CHAR_SCALE;
+  const handStageY = charY + handGridY * CHAR_SCALE;
+
+  // 비행 모드 (빗자루 라이더)
+  const broomFeetY = charY + charDrawH;
+  const broomY = broomFeetY - broomDrawH + 10 * BROOM_SCALE;
+  const broomX = (spacing * i) + (spacing - broomDrawW) / 2;
+
+  // 인간 모드 (정면, 작은 크기) - 발 위치를 시전 캐릭터의 발 위치와 같게 정렬
+  const humanX = (spacing * i) + (spacing - humanDrawW) / 2;
+  const charFeetY = charY + charDrawH;  // 시전 캐릭터 발 끝 y
+  const humanY = charFeetY - humanDrawH;  // 인간의 발이 시전 캐릭터 발과 같은 줄에 오도록
+
+  // 시계 버튼 위치 (라이더 아래 가운데)
+  const clockX = (spacing * i) + spacing / 2;
+  const clockY = broomY + broomDrawH + 50;
+
+  wizards.push({
+    cv: charCvs[i],
+    charX, charY,
+    handX: handStageX,
+    handY: handStageY,
+    centerX: charX + charDrawW / 2,
+    feetY: charY + charDrawH - 8,
+    broomCv: broomCvs[i],
+    broomX, broomY,
+    broomCenterX: broomX + broomDrawW / 2,
+    broomCenterY: broomY + broomDrawH / 2,
+    humanCv: humanCvs[i],
+    humanX, humanY,
+    phase: i * 0.7,
+    flyPhase: i * 1.3,
+    // 시계 버튼
+    clockX, clockY,
+    clockLabel: CLOCK_LABELS[i],
+    clockDuration: CLOCK_DURATIONS_SEC[i],
+    flyStartTime: null,
+    // 상태: 'flying' (기본) | 'transforming' | 'human'
+    state: 'flying',
+    transformStartTime: null,
+  });
+}
+
+// 마법봉 핸들 끝 위치 (마법봉 그리드 기준)
+const wandHandleX = 10.5 * WAND_G;
+const wandHandleY = 43 * WAND_G;
+
+// =================================================================
+// 마법 주문 효과: 룬 원 + 파티클
+// =================================================================
+const particles = [];
+function spawnParticle(t, cx, cy) {
+  // 캐릭터 주변에서 솟아오르는 보라/금색 파티클
+  const angle = Math.random() * Math.PI * 2;
+  const dist = 50 + Math.random() * 30;
+  particles.push({
+    x: cx + Math.cos(angle) * dist,
+    y: cy + Math.sin(angle) * 0.4 * dist,
+    vx: -Math.cos(angle) * 0.3,
+    vy: -1.2 - Math.random() * 0.8,
+    life: 1.0,
+    decay: 0.008 + Math.random() * 0.012,
+    size: 2 + Math.floor(Math.random() * 4),
+    color: Math.random() < 0.5 ? '#D8C2EC' : (Math.random() < 0.5 ? '#FDFAFF' : '#F8DA58'),
+    twinkle: Math.random() * Math.PI * 2,
+  });
+}
+
+function updateParticles() {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.005;       // 살짝 가속
+    p.life -= p.decay;
+    p.twinkle += 0.2;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+}
+
+function drawParticles(t) {
+  for (const p of particles) {
+    const flicker = 0.6 + Math.sin(p.twinkle) * 0.4;
+    ctx.globalAlpha = p.life * flicker;
+    ctx.fillStyle = p.color;
+    const sz = Math.max(2, p.size * p.life);
+    // 픽셀 스타일 십자 별
+    ctx.fillRect(Math.floor(p.x - sz/2), Math.floor(p.y - sz/2), Math.ceil(sz), Math.ceil(sz));
+    if (p.size >= 3) {
+      ctx.fillRect(Math.floor(p.x - sz), Math.floor(p.y), Math.ceil(sz*2), 2);
+      ctx.fillRect(Math.floor(p.x), Math.floor(p.y - sz), 2, Math.ceil(sz*2));
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// 발치의 룬 원 (타원, 회전) — 위치 인자 받음
+function drawRuneCircle(t, cx, cy, phase = 0) {
+  const rx = 95;
+  const ry = 22;
+  const angle = t * 0.4 + phase;
+
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // 외부 글로우
+  ctx.globalAlpha = 0.25;
+  ctx.fillStyle = '#6955a5';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx + 8, ry + 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 메인 원 (12개 룬)
+  ctx.globalAlpha = 0.85;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + angle;
+    const x = Math.cos(a) * rx;
+    const y = Math.sin(a) * ry;
+    const isMajor = i % 3 === 0;
+    ctx.fillStyle = isMajor ? '#FDFAFF' : '#D8C2EC';
+    const sz = isMajor ? 5 : 3;
+    ctx.fillRect(Math.floor(x - sz/2), Math.floor(y - sz/2), sz, sz);
+  }
+
+  // 내부 원 (반대 방향, 금색)
+  const angle2 = -t * 0.6 + phase;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + angle2;
+    const x = Math.cos(a) * (rx * 0.65);
+    const y = Math.sin(a) * (ry * 0.65);
+    ctx.fillStyle = '#F8DA58';
+    ctx.fillRect(Math.floor(x - 2), Math.floor(y - 2), 3, 3);
+  }
+
+  // 중앙 펄스 별
+  const pulse = 0.5 + Math.sin(t * 3 + phase) * 0.5;
+  ctx.globalAlpha = 0.4 + pulse * 0.4;
+  ctx.fillStyle = '#FDFAFF';
+  ctx.fillRect(-2, -2, 4, 4);
+  ctx.fillRect(-6, -1, 12, 2);
+  ctx.fillRect(-1, -6, 2, 12);
+
+  ctx.restore();
+}
+
+// 캐릭터 발광 (위치 인자)
+function drawCharGlow(t, cx, cy, phase = 0) {
+  const pulse = 0.5 + Math.sin(t * 2 + phase) * 0.5;
+  const grad = ctx.createRadialGradient(cx, cy, 15, cx, cy, 160);
+  grad.addColorStop(0, `rgba(216, 194, 236, ${0.2 + pulse * 0.12})`);
+  grad.addColorStop(0.5, `rgba(105, 85, 165, ${0.1 + pulse * 0.06})`);
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(cx - 200, cy - 200, 400, 400);
+}
+
+// =================================================================
+// 시전 마법 효과 (게임 마법 발동 효과)
+// intensity: 0~1, 시간이 지날수록 1에 가까워짐 (클라이맥스)
+// =================================================================
+
+// 캐릭터 뒤 회전하는 큰 마법진 (육각별 + 외곽 원 + 룬)
+function drawMagicCircle(t, cx, cy, phase, intensity) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const baseR = 100;
+  const r = baseR + intensity * 30;
+  const angle = t * 0.6 + phase;
+
+  // 외곽 큰 원 (회전)
+  ctx.globalAlpha = 0.4 + intensity * 0.4;
+  ctx.strokeStyle = '#D8C2EC';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 두 번째 원 (안쪽)
+  ctx.globalAlpha = 0.3 + intensity * 0.3;
+  ctx.strokeStyle = '#F8DA58';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // 육각별 (헥사그램, 회전)
+  ctx.globalAlpha = 0.5 + intensity * 0.4;
+  ctx.strokeStyle = '#FDFAFF';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let triangle = 0; triangle < 2; triangle++) {
+    const triAngle = angle + triangle * Math.PI / 6;
+    for (let i = 0; i < 3; i++) {
+      const a1 = triAngle + (i / 3) * Math.PI * 2;
+      const a2 = triAngle + ((i + 1) / 3) * Math.PI * 2;
+      const x1 = Math.cos(a1) * r * 0.75;
+      const y1 = Math.sin(a1) * r * 0.75;
+      const x2 = Math.cos(a2) * r * 0.75;
+      const y2 = Math.sin(a2) * r * 0.75;
+      if (i === 0) ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+    }
+    ctx.closePath();
+  }
+  ctx.stroke();
+
+  // 외곽 룬 마커 (8개)
+  ctx.globalAlpha = 0.7 + intensity * 0.3;
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 - angle * 1.5;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    const isMajor = i % 2 === 0;
+    ctx.fillStyle = isMajor ? '#FDFAFF' : '#F8DA58';
+    const sz = isMajor ? 6 : 4;
+    ctx.fillRect(Math.floor(x - sz / 2), Math.floor(y - sz / 2), sz, sz);
+  }
+
+  // 중심부 펄스 (배경 빛 원)
+  const pulse = 0.5 + Math.sin(t * 4 + phase) * 0.5;
+  ctx.globalAlpha = (0.15 + intensity * 0.25) * pulse;
+  const grad = ctx.createRadialGradient(0, 0, 10, 0, 0, r * 0.6);
+  grad.addColorStop(0, '#FDFAFF');
+  grad.addColorStop(0.5, '#D8C2EC');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(-r, -r, r * 2, r * 2);
+
+  ctx.restore();
+}
+
+// 빛줄기 (light rays) - 캐릭터 중심에서 방사
+function drawLightRays(t, cx, cy, phase, intensity) {
+  if (intensity < 0.1) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(t * 0.5 + phase);
+  const rayCount = 12;
+  ctx.globalAlpha = 0.3 * intensity;
+  for (let i = 0; i < rayCount; i++) {
+    const a = (i / rayCount) * Math.PI * 2;
+    const len = 130 + Math.sin(t * 3 + i) * 20;
+    const width = 3 + intensity * 4;
+    ctx.save();
+    ctx.rotate(a);
+    const grad = ctx.createLinearGradient(0, 0, len, 0);
+    grad.addColorStop(0, 'rgba(255, 250, 255, 0.6)');
+    grad.addColorStop(1, 'rgba(255, 250, 255, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, -width / 2, len, width);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// 마법봉 오브 주위 광채 (sparkle)
+function drawWandSparkle(t, cx, cy, phase, intensity) {
+  if (intensity < 0.1) return;
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // 큰 후광
+  const pulse = 0.5 + Math.sin(t * 6 + phase) * 0.5;
+  ctx.globalAlpha = (0.4 + intensity * 0.4) * pulse;
+  const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, 60);
+  grad.addColorStop(0, '#FDFAFF');
+  grad.addColorStop(0.4, '#F8DA58');
+  grad.addColorStop(1, 'rgba(248, 218, 88, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(-80, -80, 160, 160);
+
+  // 십자 광선 (sparkle cross)
+  ctx.globalAlpha = 0.7 + intensity * 0.3;
+  ctx.fillStyle = '#FDFAFF';
+  const armLen = 18 + Math.sin(t * 8 + phase) * 6;
+  // 가로
+  ctx.fillRect(-armLen, -2, armLen * 2, 4);
+  // 세로
+  ctx.fillRect(-2, -armLen, 4, armLen * 2);
+  // 대각선 (작게)
+  ctx.save();
+  ctx.rotate(Math.PI / 4);
+  const armLen2 = armLen * 0.6;
+  ctx.fillRect(-armLen2, -1.5, armLen2 * 2, 3);
+  ctx.fillRect(-1.5, -armLen2, 3, armLen2 * 2);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+// 캐릭터 주변 화이트 글로우 (광휘)
+function drawCharHalo(t, cx, cy, phase, intensity) {
+  if (intensity < 0.1) return;
+  ctx.save();
+  const pulse = 0.5 + Math.sin(t * 3 + phase) * 0.5;
+  const r = 120 + intensity * 60;
+  const grad = ctx.createRadialGradient(cx, cy, 30, cx, cy, r);
+  const alpha = 0.3 * intensity * (0.7 + pulse * 0.3);
+  grad.addColorStop(0, `rgba(255, 250, 255, ${alpha})`);
+  grad.addColorStop(0.4, `rgba(216, 194, 236, ${alpha * 0.6})`);
+  grad.addColorStop(1, 'rgba(105, 85, 165, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  ctx.restore();
+}
+
+// =================================================================
+// 메인 루프 (모드 전환: 시전 → 비행 → 카운트다운 → 변신 → 인간)
+// =================================================================
+const ROT_SPEED = (2 * Math.PI) / 4;  // 4초에 1회전
+const CAST_DURATION = 4;               // 시전 시간 (마법봉 1회전)
+const TRANSITION = 0.6;                // 모드 전환 페이드 시간 (초)
+const TRANSFORM_DURATION = 1.4;        // 라이더→인간 변신 시간 (초)
+
+// 변신 이펙트 (보라 회오리 + 플래시)
+function drawTransformEffect(cx, cy, progress) {
+  const ringCount = 8;
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  if (progress < 0.7) {
+    // 회전하는 보라 회오리
+    const tNow = performance.now() / 1000;
+    const fadeIn = Math.min(1, progress / 0.4);
+    const fadeOut = progress < 0.55 ? 1 : Math.max(0, 1 - (progress - 0.55) / 0.15);
+    const alpha = fadeIn * fadeOut * 0.85;
+
+    for (let i = 0; i < ringCount; i++) {
+      const angle = tNow * 6 + (i / ringCount) * Math.PI * 2;
+      const r = 30 + i * 8 + Math.sin(tNow * 4 + i) * 5;
+      const x = Math.cos(angle) * r;
+      const y = Math.sin(angle) * r * 0.8;
+      ctx.globalAlpha = alpha * (1 - i / ringCount * 0.5);
+      ctx.fillStyle = i % 2 === 0 ? '#D8C2EC' : '#8A65B5';
+      const sz = 6 - i * 0.4;
+      ctx.fillRect(Math.floor(x - sz / 2), Math.floor(y - sz / 2), Math.ceil(sz), Math.ceil(sz));
+    }
+
+    // 작은 별 파티클
+    for (let i = 0; i < 12; i++) {
+      const angle = tNow * 3 + (i / 12) * Math.PI * 2 + progress * 5;
+      const r = 60 + Math.sin(tNow * 5 + i * 1.3) * 20;
+      const x = Math.cos(angle) * r;
+      const y = Math.sin(angle) * r * 0.7 - 20;
+      ctx.globalAlpha = alpha * 0.6;
+      ctx.fillStyle = '#F8DA58';
+      ctx.fillRect(Math.floor(x - 1), Math.floor(y - 1), 2, 2);
+    }
+  }
+
+  // 중간 플래시 (40~70%)
+  if (progress > 0.4 && progress < 0.7) {
+    const flashK = 1 - Math.abs(progress - 0.55) / 0.15;
+    ctx.globalAlpha = flashK * 0.6;
+    const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, 100);
+    grad.addColorStop(0, '#FDFAFF');
+    grad.addColorStop(0.5, '#D8C2EC');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(-150, -150, 300, 300);
+  }
+
+  ctx.restore();
+}
+
+// 비행 파티클 (속도선/마법 트레일)
+const trails = [];
+function spawnTrail(x, y, color) {
+  trails.push({
+    x, y,
+    vx: -3 - Math.random() * 4,  // 왼쪽으로 (앞으로 날아가는 효과)
+    vy: (Math.random() - 0.5) * 0.5,
+    life: 1.0,
+    decay: 0.025 + Math.random() * 0.02,
+    len: 6 + Math.random() * 12,
+    color: color,
+  });
+}
+function updateTrails() {
+  for (let i = trails.length - 1; i >= 0; i--) {
+    const tr = trails[i];
+    tr.x += tr.vx;
+    tr.y += tr.vy;
+    tr.life -= tr.decay;
+    if (tr.life <= 0) trails.splice(i, 1);
+  }
+}
+function drawTrails() {
+  for (const tr of trails) {
+    ctx.globalAlpha = tr.life * 0.7;
+    ctx.fillStyle = tr.color;
+    // 가로로 늘어진 픽셀 트레일
+    ctx.fillRect(Math.floor(tr.x), Math.floor(tr.y), Math.ceil(tr.len * tr.life), 2);
+  }
+  ctx.globalAlpha = 1;
+}
+
+let lastSpawn = 0;
+let lastTrail = 0;
+
+function loop(ts) {
+  const t = ts / 1000;
+
+  // 모드 결정: 마법봉 1회전(4초) 후 비행 모드
+  const inCast = t < CAST_DURATION;
+  const inTransition = t >= CAST_DURATION && t < CAST_DURATION + TRANSITION;
+  const inFlying = t >= CAST_DURATION;
+
+  // 페이드 알파 (전환 부드럽게)
+  let castAlpha = 1, flyAlpha = 0;
+  if (inCast) {
+    castAlpha = 1; flyAlpha = 0;
+  } else if (inTransition) {
+    const k = (t - CAST_DURATION) / TRANSITION;
+    castAlpha = 1 - k;
+    flyAlpha = k;
+  } else {
+    castAlpha = 0; flyAlpha = 1;
+  }
+
+  // 배경 클리어
+  ctx.clearRect(0, 0, STAGE_W, STAGE_H);
+
+  // ============= 시전 모드 렌더링 =============
+  if (castAlpha > 0) {
+    ctx.globalAlpha = castAlpha;
+
+    // 시전 강도: 시간이 지날수록 0 → 1 (클라이맥스 빌드업)
+    // 0초: 0.3, 4초: 1.0
+    const castProgress = Math.min(1, t / CAST_DURATION);
+    const castIntensity = 0.3 + castProgress * 0.7;
+
+    // 1) 마법진 (가장 뒤, 캐릭터 등 뒤)
+    for (const w of wizards) {
+      drawMagicCircle(t, w.centerX, w.charY + charDrawH * 0.5, w.phase, castIntensity);
+    }
+
+    // 2) 캐릭터 후광 (광휘)
+    for (const w of wizards) {
+      drawCharHalo(t, w.centerX, w.charY + charDrawH * 0.5, w.phase, castIntensity);
+    }
+
+    // 3) 빛줄기 (방사형)
+    for (const w of wizards) {
+      drawLightRays(t, w.centerX, w.charY + charDrawH * 0.5, w.phase, castIntensity);
+    }
+
+    // 4) 기존 발광 (캐릭터 주변 보라)
+    for (const w of wizards) {
+      drawCharGlow(t, w.centerX, w.charY + charDrawH * 0.5, w.phase);
+    }
+
+    // 5) 발치 룬 원
+    for (const w of wizards) {
+      drawRuneCircle(t, w.centerX, w.feetY, w.phase);
+    }
+
+    // 6) 캐릭터
+    for (const w of wizards) {
+      ctx.drawImage(w.cv, w.charX, w.charY);
+    }
+
+    // 7) 마법봉 (시전 동안만)
+    wctx.clearRect(0, 0, wandLive.width, wandLive.height);
+    drawOrb(wctx, t, WAND_G);
+    wctx.drawImage(wandStatic, 0, 0);
+    for (const w of wizards) {
+      ctx.save();
+      ctx.translate(w.handX, w.handY);
+      ctx.rotate(t * ROT_SPEED);
+      ctx.drawImage(wandLive, -wandHandleX, -wandHandleY);
+      ctx.restore();
+    }
+
+    // 8) 마법봉 오브 광채 (회전하는 봉 끝 위치 계산)
+    // 손에서 마법봉 오브까지의 거리 = 손잡이~오브 거리
+    // 마법봉 그리드: 손잡이 끝 (10.5, 43), 오브 중심 (10.5, 7) → 거리 36 grid units
+    const orbDist = (43 - 7) * WAND_G;
+    for (const w of wizards) {
+      const wandAngle = t * ROT_SPEED - Math.PI / 2;  // 마법봉 위쪽 = -90도 보정
+      const orbX = w.handX + Math.cos(wandAngle) * orbDist;
+      const orbY = w.handY + Math.sin(wandAngle) * orbDist;
+      drawWandSparkle(t, orbX, orbY, w.phase, castIntensity);
+    }
+
+    // 9) 시전 파티클
+    if (ts - lastSpawn > 60 && castAlpha > 0.5) {
+      for (const w of wizards) {
+        spawnParticle(t, w.centerX, w.charY + charDrawH * 0.7);
+        if (Math.random() < 0.4) spawnParticle(t, w.centerX, w.charY + charDrawH * 0.7);
+        // 클라이맥스에서 파티클 더 많이
+        if (castIntensity > 0.7 && Math.random() < 0.5) {
+          spawnParticle(t, w.centerX, w.charY + charDrawH * 0.5);
+        }
+      }
+      lastSpawn = ts;
+    }
+    updateParticles();
+    drawParticles(t);
+
+    ctx.globalAlpha = 1;
+  }
+
+  // ============= 비행 모드 렌더링 (상태별: flying / transforming / human) =============
+  if (flyAlpha > 0) {
+    ctx.globalAlpha = flyAlpha;
+
+    // 1) 속도선 트레일 (flying 상태만)
+    if (ts - lastTrail > 40 && flyAlpha > 0.5) {
+      for (const w of wizards) {
+        if (w.state !== 'flying') continue;
+        const tx = w.broomX + 12 * BROOM_SCALE;
+        const ty = w.broomY + (24 + Math.random() * 4) * BROOM_SCALE;
+        const tcolor = ['#D8C2EC', '#FDFAFF', '#F8DA58'][Math.floor(Math.random() * 3)];
+        spawnTrail(tx, ty, tcolor);
+        if (Math.random() < 0.5) spawnTrail(tx, ty + 4, tcolor);
+      }
+      lastTrail = ts;
+    }
+    updateTrails();
+    drawTrails();
+
+    // 2) 각 위저드 상태별 렌더링
+    for (const w of wizards) {
+      const bobY = Math.sin(t * 3 + w.flyPhase) * 4;
+
+      if (w.state === 'flying') {
+        // 비행: 발광 + 빗자루 라이더 (위아래 흔들림)
+        drawCharGlow(t, w.broomCenterX, w.broomCenterY + bobY, w.flyPhase);
+        const tiltX = Math.sin(t * 2 + w.flyPhase) * 2;
+        ctx.drawImage(w.broomCv, w.broomX + tiltX, w.broomY + bobY);
+
+      } else if (w.state === 'transforming') {
+        // 변신 중: 라이더 페이드아웃 + 회오리 + 인간 페이드인
+        const tProg = Math.min(1, (t - w.transformStartTime) / TRANSFORM_DURATION);
+
+        // 변신 중심 (라이더 위치)
+        const fxCx = w.broomCenterX;
+        const fxCy = w.broomCenterY + bobY;
+
+        // 라이더 페이드아웃 (0~60%)
+        if (tProg < 0.6) {
+          const rideFade = 1 - tProg / 0.6;
+          ctx.globalAlpha = flyAlpha * rideFade;
+          ctx.drawImage(w.broomCv, w.broomX, w.broomY + bobY);
+          ctx.globalAlpha = flyAlpha;
+        }
+
+        // 인간 페이드인 (50%~100%)
+        if (tProg > 0.5) {
+          const humanFade = Math.min(1, (tProg - 0.5) / 0.5);
+          ctx.globalAlpha = flyAlpha * humanFade;
+          ctx.drawImage(w.humanCv, w.humanX, w.humanY);
+          ctx.globalAlpha = flyAlpha;
+        }
+
+        // 회오리 효과
+        drawTransformEffect(fxCx, fxCy, tProg);
+
+        // 변신 완료
+        if (tProg >= 1) {
+          w.state = 'human';
+        }
+
+      } else if (w.state === 'human') {
+        // 인간 모드: 정면 정지 캐릭터
+        ctx.drawImage(w.humanCv, w.humanX, w.humanY);
+      }
+    }
+
+    // 3) 비행 마법 파티클 (flying 상태만)
+    if (ts - lastSpawn > 100 && flyAlpha > 0.5) {
+      for (const w of wizards) {
+        if (w.state !== 'flying') continue;
+        const bobY = Math.sin(t * 3 + w.flyPhase) * 4;
+        spawnParticle(t, w.broomCenterX, w.broomCenterY + bobY);
+      }
+      lastSpawn = ts;
+    }
+    if (!inCast) {
+      updateParticles();
+      drawParticles(t);
+    }
+
+    ctx.globalAlpha = 1;
+  }
+
+  // ============= HTML 시계 버튼 위치/상태 갱신 =============
+  updateClockButtons(t);
+
+  requestAnimationFrame(loop);
+}
+
+// =================================================================
+// HTML 회중시계 버튼 제어
+// =================================================================
+const clockBtns = [];
+const clockTexts = [];
+const clockCases = [];
+const clockFaces = [];
+
+function initClockButtons() {
+  if (clockBtns.length > 0) return;
+  for (let i = 0; i < 3; i++) {
+    const btn = document.getElementById(`clock-${i}`);
+    const text = document.getElementById(`text-${i}`);
+    const caseEl = document.getElementById(`case-${i}`);
+    const faceEl = document.getElementById(`face-${i}`);
+    if (!btn || !text) return;
+
+    btn.addEventListener('click', () => {
+      const w = wizards[i];
+      // 클릭 시점은 performance.now 기준
+      if (w.flyStartTime === null) {
+        w.flyStartTime = performance.now() / 1000;
+        btn.disabled = true;
+      }
+    });
+
+    clockBtns.push(btn);
+    clockTexts.push(text);
+    clockCases.push(caseEl);
+    clockFaces.push(faceEl);
+  }
+}
+
+function updateClockButtons(t) {
+  if (clockBtns.length === 0) {
+    initClockButtons();
+    if (clockBtns.length === 0) return;
+  }
+
+  // 캔버스의 화면상 위치 → stage 컨테이너 기준 좌표로 변환
+  const rect = stage.getBoundingClientRect();
+  const stageRect = document.getElementById('stage-wrap').getBoundingClientRect();
+  const sx = rect.width / stage.width;
+  const sy = rect.height / stage.height;
+  const offsetLeft = rect.left - stageRect.left;
+  const offsetTop = rect.top - stageRect.top;
+
+  for (let i = 0; i < 3; i++) {
+    const w = wizards[i];
+    const btn = clockBtns[i];
+
+    // 버튼 위치 동기화
+    const screenX = w.clockX * sx + offsetLeft;
+    const screenY = w.clockY * sy + offsetTop;
+    btn.style.left = `${screenX}px`;
+    btn.style.top = `${screenY}px`;
+
+    // 표시 여부: 시전(0~4초) 동안 숨김, 비행 시작(4초)부터 표시
+    // 변신 중이거나 인간 모드면 숨김
+    if (t < CAST_DURATION || w.state === 'transforming' || w.state === 'human') {
+      btn.classList.remove('visible');
+    } else {
+      btn.classList.add('visible');
+    }
+
+    // LCD 텍스트 갱신
+    const text = clockTexts[i];
+    if (w.flyStartTime !== null && w.state === 'flying') {
+      // 카운트다운 진행 중
+      const elapsed = t - w.flyStartTime;
+      const remain = Math.max(0, w.clockDuration - elapsed);
+
+      // 카운트다운 종료 → 변신 시작
+      if (remain <= 0) {
+        w.state = 'transforming';
+        w.transformStartTime = t;
+        continue;
+      }
+
+      const totalRemain = Math.ceil(remain);
+      let display;
+      if (totalRemain >= 60) {
+        const m = Math.floor(totalRemain / 60);
+        const s = totalRemain % 60;
+        display = `${m}:${String(s).padStart(2, '0')}`;
+      } else {
+        display = `${totalRemain}s`;
+      }
+      text.textContent = display;
+      text.classList.add('active');
+      if (remain < 10) text.classList.add('urgent');
+      else text.classList.remove('urgent');
+
+      clockCases[i].setAttribute('class', 'clock-case-active');
+      clockFaces[i].setAttribute('class', 'clock-face-active');
+    } else if (w.state === 'flying') {
+      // 클릭 대기
+      text.textContent = w.clockLabel;
+      text.classList.remove('active', 'urgent');
+      clockCases[i].setAttribute('class', 'clock-case');
+      clockFaces[i].setAttribute('class', 'clock-face');
+    }
+  }
+}
+
+window.addEventListener('load', initClockButtons);
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  setTimeout(initClockButtons, 0);
+}
+
+requestAnimationFrame(loop);
+</script>
+
+</body>
+</html>
